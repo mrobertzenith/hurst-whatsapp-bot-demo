@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Hurst Capital - WhatsApp Bot Demo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 400px;
+      height: 85vh;
+      max-height: 750px;
+      background: #000;
+      border-radius: 40px;
+      padding: 12px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+    }
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: #f0f2f5;
+      border-radius: 32px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .header {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      color: white;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-avatar {
+      width: 44px;
+      height: 44px;
+      background: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .header-avatar span { color: #059669; font-weight: bold; font-size: 20px; }
+    .header-info { flex: 1; }
+    .header-info h1 { font-size: 17px; font-weight: 600; margin-bottom: 2px; }
+    .header-info p { font-size: 12px; opacity: 0.85; }
+    .header-status { display: flex; align-items: center; gap: 6px; font-size: 12px; opacity: 0.9; }
+    .status-dot {
+      width: 8px; height: 8px; background: #86efac; border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      background-color: #e5ded8;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c5beb6' fill-opacity='0.2'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .message-row { display: flex; margin-bottom: 12px; }
+    .message-row.bot { justify-content: flex-start; }
+    .message-row.user { justify-content: flex-end; }
+    .message {
+      max-width: 85%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .message.bot { background: white; color: #1f2937; border-bottom-left-radius: 6px; }
+    .message.user { background: #059669; color: white; border-bottom-right-radius: 6px; }
+    .message.typing { display: flex; gap: 4px; padding: 16px 20px; }
+    .dot {
+      width: 8px; height: 8px; background: #9ca3af; border-radius: 50%;
+      animation: bounce 1.4s infinite ease-in-out;
+    }
+    .dot:nth-child(1) { animation-delay: 0s; }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+    .options-container { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .option-button {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+    }
+    .option-button.primary { background: #059669; color: white; }
+    .option-button.primary:hover { background: #047857; }
+    .option-button.secondary { background: white; color: #374151; border: 1px solid #e5e7eb; }
+    .option-button.secondary:hover { background: #f9fafb; }
+    .cards-container { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+    .product-card, .portfolio-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+      border: 1px solid #f3f4f6;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .product-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.12); transform: translateY(-1px); }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .card-type {
+      font-size: 11px; font-weight: 600; padding: 4px 10px;
+      border-radius: 20px; background: #d1fae5; color: #047857;
+    }
+    .card-risk, .card-status { font-size: 11px; color: #6b7280; }
+    .card-status.rendendo { background: #dbeafe; color: #1d4ed8; padding: 4px 10px; border-radius: 20px; }
+    .card-status.valorizado { background: #ede9fe; color: #7c3aed; padding: 4px 10px; border-radius: 20px; }
+    .card-status.em-andamento { background: #fef3c7; color: #d97706; padding: 4px 10px; border-radius: 20px; }
+    .card-name { font-size: 14px; font-weight: 600; color: #1f2937; margin-bottom: 12px; }
+    .card-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .detail-label { font-size: 11px; color: #6b7280; margin-bottom: 2px; }
+    .detail-value { font-size: 13px; font-weight: 600; color: #1f2937; }
+    .detail-value.return { color: #059669; }
+    .detail-value.income { color: #2563eb; }
+    .cards-actions { display: flex; gap: 10px; margin-top: 4px; }
+    .card-action-btn {
+      flex: 1; padding: 14px 16px; border-radius: 12px;
+      font-size: 14px; font-weight: 500; cursor: pointer;
+      transition: all 0.2s ease; border: none;
+    }
+    .card-action-btn.primary { background: #059669; color: white; }
+    .card-action-btn.secondary { background: white; color: #374151; border: 1px solid #e5e7eb; }
+    .card-action-btn.full-width { width: 100%; }
+    .input-area {
+      background: white;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-top: 1px solid #e5e7eb;
+    }
+    .input-field {
+      flex: 1; background: #f3f4f6; border-radius: 24px;
+      padding: 12px 18px; font-size: 14px; color: #9ca3af;
+    }
+    .send-button {
+      width: 44px; height: 44px; background: #059669; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      border: none; cursor: pointer;
+    }
+    .send-button svg { width: 20px; height: 20px; color: white; }
+    .chat-area::-webkit-scrollbar { width: 6px; }
+    .chat-area::-webkit-scrollbar-track { background: transparent; }
+    .chat-area::-webkit-scrollbar-thumb { background: #c5beb6; border-radius: 3px; }
+    .hidden { display: none !important; }
+    @media (max-width: 480px) {
+      body { padding: 0; }
+      .phone-frame { max-width: 100%; height: 100vh; max-height: none; border-radius: 0; padding: 0; }
+      .phone-screen { border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <div class="phone-screen">
+      <div class="header">
+        <div class="header-avatar"><span>H</span></div>
+        <div class="header-info">
+          <h1>Hurst Capital</h1>
+          <p>Ativos Alternativos</p>
+        </div>
+        <div class="header-status">
+          <span class="status-dot"></span>
+          <span>Online</span>
+        </div>
+      </div>
+      <div class="chat-area" id="chatArea"></div>
+      <div class="input-area">
+        <div class="input-field">Selecione uma opção acima...</div>
+        <button class="send-button">
+          <svg fill="currentColor" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MOCK_DATA = {
+      user: {
+        name: "Mario",
+        email: "mrobertzenith@gmail.com",
+        totalInvested: 85000,
+        totalReturn: 18750,
+        returnPercentage: 22.05,
+        portfolio: [
+          { id: 1, name: "Precatório Federal INSS", type: "Ativos Judiciais", invested: 30000, currentValue: 36900, returnPct: 23, status: "Em andamento", expectedDate: "Mar/2026" },
+          { id: 2, name: "Royalties - Hits Brasil 2024", type: "Royalties Musicais", invested: 25000, currentValue: 29750, returnPct: 19, status: "Rendendo", monthlyIncome: 520 },
+          { id: 3, name: "Precatório Estadual SP", type: "Ativos Judiciais", invested: 20000, currentValue: 24600, returnPct: 23, status: "Em andamento", expectedDate: "Jun/2026" },
+          { id: 4, name: "Pool Arte Digital NFT", type: "Obras de Arte", invested: 10000, currentValue: 12500, returnPct: 25, status: "Valorizado" }
+        ],
+        pendingDividends: 1840,
+        nextPayment: "25/01/2026"
+      },
+      products: [
+        { id: 1, name: "Precatório Federal INSS Lote 47", type: "Ativos Judiciais", minInvestment: 10000, expectedReturn: "18-25%", duration: "12-24 meses", risk: "Baixo", available: 450000, description: "Precatórios federais contra o INSS com deságio atrativo" },
+        { id: 2, name: "Royalties - MPB Clássicos", type: "Royalties Musicais", minInvestment: 15000, expectedReturn: "14-20%", duration: "Perpétuo", risk: "Médio", available: 280000, description: "Catálogo de músicas clássicas da MPB com fluxo constante" },
+        { id: 3, name: "Precatório Municipal RJ", type: "Ativos Judiciais", minInvestment: 10000, expectedReturn: "20-28%", duration: "18-30 meses", risk: "Baixo", available: 320000, description: "Precatórios municipais do Rio de Janeiro" },
+        { id: 4, name: "Arte Tokenizada - Coleção Modernista", type: "Obras de Arte", minInvestment: 5000, expectedReturn: "15-35%", duration: "24-48 meses", risk: "Alto", available: 150000, description: "Frações de obras de artistas modernistas brasileiros" },
+        { id: 5, name: "Royalties - Sertanejo Hits", type: "Royalties Musicais", minInvestment: 20000, expectedReturn: "16-22%", duration: "Perpétuo", risk: "Médio", available: 500000, description: "Catálogo de grandes sucessos do sertanejo" }
+      ]
+    };
+
+    let state = {
+      isLoggedIn: false,
+      userProfile: { riskProfile: '', investmentGoal: '', amount: '' },
+      selectedProduct: null
+    };
+
+    const chatArea = document.getElementById('chatArea');
+    const fmt = n => n.toLocaleString('pt-BR');
+
+    function scrollToBottom() {
+      setTimeout(() => chatArea.scrollTop = chatArea.scrollHeight, 100);
+    }
+
+    function addMessage(text, isBot) {
+      const row = document.createElement('div');
+      row.className = `message-row ${isBot ? 'bot' : 'user'}`;
+      row.innerHTML = `<div class="message ${isBot ? 'bot' : 'user'}">${text}</div>`;
+      chatArea.appendChild(row);
+      scrollToBottom();
+    }
+
+    function showTyping() {
+      const row = document.createElement('div');
+      row.className = 'message-row bot';
+      row.id = 'typing';
+      row.innerHTML = `<div class="message bot typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
+      chatArea.appendChild(row);
+      scrollToBottom();
+    }
+
+    function hideTyping() {
+      const t = document.getElementById('typing');
+      if (t) t.remove();
+    }
+
+    function addOptions(options) {
+      const container = document.createElement('div');
+      container.className = 'options-container';
+      container.id = 'options';
+      options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = `option-button ${i === 0 ? 'primary' : 'secondary'}`;
+        btn.textContent = opt.label;
+        btn.onclick = () => handleOption(opt.action, opt.label);
+        container.appendChild(btn);
+      });
+      chatArea.appendChild(container);
+      scrollToBottom();
+    }
+
+    function clearOptions() {
+      const opts = document.getElementById('options');
+      if (opts) opts.remove();
+      const cards = document.getElementById('cards');
+      if (cards) cards.remove();
+    }
+
+    function addProductCards(products, onSelect) {
+      const container = document.createElement('div');
+      container.className = 'cards-container';
+      container.id = 'cards';
+      products.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="card-type">${p.type}</span>
+            <span class="card-risk">Risco ${p.risk}</span>
+          </div>
+          <div class="card-name">${p.name}</div>
+          <div class="card-details">
+            <div><div class="detail-label">Mínimo</div><div class="detail-value">R$ ${fmt(p.minInvestment)}</div></div>
+            <div><div class="detail-label">Retorno Esperado</div><div class="detail-value return">${p.expectedReturn} a.a.</div></div>
+          </div>
+        `;
+        card.onclick = () => onSelect(p);
+        container.appendChild(card);
+      });
+      const backBtn = document.createElement('button');
+      backBtn.className = 'card-action-btn secondary full-width';
+      backBtn.textContent = '⬅️ Voltar ao menu';
+      backBtn.onclick = () => handleOption(state.isLoggedIn ? 'back_logged' : 'back_home', 'Voltar');
+      container.appendChild(backBtn);
+      chatArea.appendChild(container);
+      scrollToBottom();
+    }
+
+    function addPortfolioCards(portfolio) {
+      const container = document.createElement('div');
+      container.className = 'cards-container';
+      container.id = 'cards';
+      portfolio.forEach(inv => {
+        const statusClass = inv.status.toLowerCase().replace(' ', '-');
+        const card = document.createElement('div');
+        card.className = 'portfolio-card';
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="card-type">${inv.type}</span>
+            <span class="card-status ${statusClass}">${inv.status}</span>
+          </div>
+          <div class="card-name">${inv.name}</div>
+          <div class="card-details">
+            <div><div class="detail-label">Investido</div><div class="detail-value">R$ ${fmt(inv.invested)}</div></div>
+            <div><div class="detail-label">Valor Atual</div><div class="detail-value return">R$ ${fmt(inv.currentValue)}</div></div>
+            <div><div class="detail-label">Retorno</div><div class="detail-value return">+${inv.returnPct}%</div></div>
+            ${inv.monthlyIncome ? `<div><div class="detail-label">Renda Mensal</div><div class="detail-value income">R$ ${inv.monthlyIncome}</div></div>` : ''}
+            ${inv.expectedDate ? `<div><div class="detail-label">Previsão</div><div class="detail-value">${inv.expectedDate}</div></div>` : ''}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      const actions = document.createElement('div');
+      actions.className = 'cards-actions';
+      actions.innerHTML = `
+        <button class="card-action-btn primary" onclick="handleOption('view_products', 'Ver oportunidades')">💰 Nova aplicação</button>
+        <button class="card-action-btn secondary" onclick="handleOption('back_logged', 'Voltar')">⬅️ Voltar</button>
+      `;
+      container.appendChild(actions);
+      chatArea.appendChild(container);
+      scrollToBottom();
+    }
+
+    async function sendBotMessage(text, options = [], delay = 800) {
+      clearOptions();
+      showTyping();
+      await new Promise(r => setTimeout(r, delay));
+      hideTyping();
+      addMessage(text, true);
+      if (options.length > 0) {
+        await new Promise(r => setTimeout(r, 300));
+        addOptions(options);
+      }
+    }
+
+    function sendUserMessage(text) {
+      clearOptions();
+      addMessage(text, false);
+    }
+
+    async function handleOption(action, label) {
+      sendUserMessage(label);
+      const u = MOCK_DATA.user;
+
+      const actions = {
+        start_onboarding: () => sendBotMessage(
+          `Que bom ter você aqui! 🎉\n\nVou te ajudar a descobrir os melhores investimentos para o seu perfil.\n\nPrimeiro, me conta: qual é o seu principal objetivo ao investir?`,
+          [
+            { label: "💰 Construir patrimônio a longo prazo", action: "goal_patrimony" },
+            { label: "📈 Buscar retornos acima da renda fixa", action: "goal_returns" },
+            { label: "💵 Gerar renda passiva mensal", action: "goal_income" },
+            { label: "🛡️ Diversificar e reduzir riscos", action: "goal_diversify" }
+          ]
+        ),
+        goal_patrimony: () => { state.userProfile.investmentGoal = 'patrimônio'; return actions.ask_risk(); },
+        goal_returns: () => { state.userProfile.investmentGoal = 'retornos'; return actions.ask_risk(); },
+        goal_income: () => { state.userProfile.investmentGoal = 'renda passiva'; return actions.ask_risk(); },
+        goal_diversify: () => { state.userProfile.investmentGoal = 'diversificação'; return actions.ask_risk(); },
+        ask_risk: () => sendBotMessage(
+          `Ótima escolha! 🎯\n\nAgora me conta: como você se sente em relação a riscos nos investimentos?`,
+          [
+            { label: "🛡️ Conservador - prefiro segurança", action: "risk_conservative" },
+            { label: "⚖️ Moderado - equilíbrio risco/retorno", action: "risk_moderate" },
+            { label: "🚀 Arrojado - aceito riscos por maiores retornos", action: "risk_aggressive" }
+          ]
+        ),
+        risk_conservative: () => { state.userProfile.riskProfile = 'conservador'; return actions.ask_amount(); },
+        risk_moderate: () => { state.userProfile.riskProfile = 'moderado'; return actions.ask_amount(); },
+        risk_aggressive: () => { state.userProfile.riskProfile = 'arrojado'; return actions.ask_amount(); },
+        ask_amount: () => sendBotMessage(
+          `Entendi seu perfil! 📊\n\nQual valor você está pensando em investir inicialmente?\n\n(Na Hurst, o investimento mínimo é de R$ 5.000)`,
+          [
+            { label: "R$ 5.000 a R$ 10.000", action: "amount_done" },
+            { label: "R$ 10.000 a R$ 30.000", action: "amount_done" },
+            { label: "R$ 30.000 a R$ 100.000", action: "amount_done" },
+            { label: "Acima de R$ 100.000", action: "amount_done" }
+          ]
+        ),
+        amount_done: () => {
+          let rec = state.userProfile.riskProfile === 'conservador'
+            ? `📋 *Recomendação para você:*\n\n🏛️ *Precatórios Federais* - Risco baixo, retorno de 18-25% a.a., prazo de 12-24 meses\n\nSão créditos contra o governo federal com pagamento garantido pela Constituição.`
+            : state.userProfile.investmentGoal === 'renda passiva'
+            ? `📋 *Recomendação para você:*\n\n🎵 *Royalties Musicais* - Renda mensal, retorno de 14-20% a.a.\n\nVocê recebe mensalmente parte dos direitos autorais de músicas executadas em streaming, rádio e TV.`
+            : `📋 *Recomendação para você:*\n\n🎨 *Portfólio Diversificado* - Combine precatórios + royalties para equilibrar retorno e renda passiva.\n\nEstudos do JP Morgan mostram que 30% em ativos alternativos reduz volatilidade e aumenta retorno.`;
+          return sendBotMessage(
+            `Perfeito! Analisei seu perfil e tenho uma recomendação especial para você 🎯\n\n${rec}`,
+            [
+              { label: "✅ Quero criar minha conta", action: "create_account" },
+              { label: "📊 Ver todas as oportunidades", action: "view_products" },
+              { label: "🎓 Quero entender melhor os ativos", action: "learn_more" },
+              { label: "💬 Falar com um especialista", action: "talk_specialist" }
+            ]
+          );
+        },
+        create_account: () => sendBotMessage(
+          `Excelente decisão! 🚀\n\nPara criar sua conta na Hurst Capital, você precisará:\n\n✅ CPF válido\n✅ Documento com foto\n✅ Comprovante de residência\n✅ Dados bancários\n\n📱 Clique no link abaixo para completar seu cadastro em nosso app:\n\n🔗 https://app.hurst.capital/cadastro\n\nOu baixe nosso app:\n📲 App Store | Google Play`,
+          [
+            { label: "✅ Já criei minha conta", action: "login" },
+            { label: "❓ Tenho dúvidas sobre o cadastro", action: "help_register" },
+            { label: "🏠 Voltar ao início", action: "back_home" }
+          ]
+        ),
+        login: async () => {
+          state.isLoggedIn = true;
+          await sendBotMessage(
+            `Bem-vindo de volta, ${u.name}! 👋\n\n📊 *Resumo da sua carteira:*\n\n💰 Total Investido: R$ ${fmt(u.totalInvested)}\n📈 Retorno Total: R$ ${fmt(u.totalReturn)} (+${u.returnPercentage}%)\n💵 Dividendos a Receber: R$ ${fmt(u.pendingDividends)}\n📅 Próximo Pagamento: ${u.nextPayment}\n\nComo posso te ajudar hoje?`,
+            [
+              { label: "📁 Ver minha carteira detalhada", action: "view_portfolio" },
+              { label: "🛒 Ver oportunidades de investimento", action: "view_products" },
+              { label: "💰 Fazer nova aplicação", action: "new_investment" },
+              { label: "📄 Extrato e documentos", action: "statements" },
+              { label: "💬 Falar com atendimento", action: "talk_specialist" }
+            ]
+          );
+        },
+        view_portfolio: async () => {
+          await sendBotMessage(`📁 *Sua Carteira de Investimentos*\n\nVocê possui ${u.portfolio.length} ativos:\n\n👇 Veja os detalhes abaixo:`);
+          addPortfolioCards(u.portfolio);
+        },
+        view_products: async () => {
+          await sendBotMessage(`🛒 *Oportunidades Disponíveis*\n\nConfira as operações abertas para investimento:\n\n👇 Toque em um produto para saber mais:`);
+          addProductCards(MOCK_DATA.products, handleProductSelect);
+        },
+        new_investment: async () => {
+          await sendBotMessage(`💰 *Nova Aplicação*\n\nEscolha uma oportunidade para investir:\n\n💡 Dica: Diversificar entre diferentes tipos de ativos reduz riscos e otimiza retornos!\n\n👇 Selecione um produto:`);
+          addProductCards(MOCK_DATA.products, handleProductSelect);
+        },
+        about: () => sendBotMessage(
+          `🏢 *Sobre a Hurst Capital*\n\nDesde 2017, somos a maior plataforma de ativos alternativos da América Latina.\n\n📊 *Nossos números:*\n• +R$ 3 bilhões em ativos originados\n• +370 operações estruturadas\n• +110 mil investidores\n• Retornos de 14% a 40% a.a.\n\n🎯 *Nossos ativos:*\n• 🏛️ Precatórios - Créditos judiciais com retorno garantido\n• 🎵 Royalties Musicais - Renda passiva de direitos autorais\n• 🎨 Obras de Arte - Frações de obras tokenizadas\n\n🔒 *Segurança:*\nRegulados pela CVM, com tecnologia própria e processos auditados.`,
+          [
+            { label: "🆕 Quero começar a investir", action: "start_onboarding" },
+            { label: "🔐 Já sou cliente", action: "login" },
+            { label: "📚 Entender os tipos de ativos", action: "learn_more" }
+          ]
+        ),
+        learn_more: () => sendBotMessage(
+          `📚 *Entenda nossos Ativos*\n\nQual tipo você quer conhecer melhor?`,
+          [
+            { label: "🏛️ Precatórios (Ativos Judiciais)", action: "learn_precatorios" },
+            { label: "🎵 Royalties Musicais", action: "learn_royalties" },
+            { label: "🎨 Obras de Arte Tokenizadas", action: "learn_art" },
+            { label: "🏠 Voltar ao início", action: "back_home" }
+          ]
+        ),
+        learn_precatorios: () => sendBotMessage(
+          `🏛️ *Precatórios - Ativos Judiciais*\n\nSão dívidas do governo (federal, estadual ou municipal) reconhecidas pela Justiça.\n\n✅ *Vantagens:*\n• Pagamento garantido pela Constituição\n• Retorno de 18-28% ao ano\n• Risco soberano (governo não quebra)\n• Não depende da Bolsa ou juros\n\n⏱️ *Prazo:* 12 a 30 meses\n💰 *Mínimo:* R$ 10.000\n\n*Como funciona:*\nCompramos precatórios com deságio de credores que precisam de liquidez. Quando o governo paga, você recebe seu investimento + retorno.`,
+          [
+            { label: "✅ Quero investir em precatórios", action: "view_products" },
+            { label: "📚 Ver outros ativos", action: "learn_more" },
+            { label: "🏠 Voltar ao início", action: "back_home" }
+          ]
+        ),
+        learn_royalties: () => sendBotMessage(
+          `🎵 *Royalties Musicais*\n\nSão direitos autorais de músicas. Toda vez que uma música toca no Spotify, rádio ou TV, gera receita para os donos.\n\n✅ *Vantagens:*\n• Renda passiva mensal\n• Retorno de 14-22% ao ano\n• Descorrelacionado do mercado financeiro\n• Ativo perpétuo (músicas geram receita para sempre)\n\n💰 *Mínimo:* R$ 15.000\n\n*Como funciona:*\nVocê compra frações de catálogos musicais e recebe mensalmente sua parte dos royalties gerados pelas execuções.\n\n🎶 A Hurst é a única plataforma no Brasil com este ativo!`,
+          [
+            { label: "✅ Quero investir em royalties", action: "view_products" },
+            { label: "📚 Ver outros ativos", action: "learn_more" },
+            { label: "🏠 Voltar ao início", action: "back_home" }
+          ]
+        ),
+        learn_art: () => sendBotMessage(
+          `🎨 *Obras de Arte Tokenizadas*\n\nSão frações de obras de artistas renomados, transformadas em tokens digitais.\n\n✅ *Vantagens:*\n• Acesso a obras de milhões por a partir de R$ 5.000\n• Potencial de valorização de 15-35% ao ano\n• Ativo físico com valor intrínseco\n• Mercado global de arte\n\n⏱️ *Prazo:* 24 a 48 meses\n💰 *Mínimo:* R$ 5.000\n\n*Como funciona:*\nA Hurst adquire obras e divide em frações digitais. Você é dono de parte da obra e participa da valorização quando ela for vendida.`,
+          [
+            { label: "✅ Quero investir em arte", action: "view_products" },
+            { label: "📚 Ver outros ativos", action: "learn_more" },
+            { label: "🏠 Voltar ao início", action: "back_home" }
+          ]
+        ),
+        statements: () => sendBotMessage(
+          `📄 *Extrato e Documentos*\n\nO que você precisa?`,
+          [
+            { label: "📊 Extrato de investimentos", action: "investment_statement" },
+            { label: "💰 Extrato de rendimentos", action: "income_statement" },
+            { label: "📝 Informe de rendimentos (IR)", action: "tax_report" },
+            { label: "⬅️ Voltar", action: "back_logged" }
+          ]
+        ),
+        investment_statement: () => sendBotMessage(
+          `📊 *Extrato de Investimentos*\n\n📅 Janeiro/2026\n\n${u.portfolio.map(inv =>
+            `• ${inv.name}\n   Investido: R$ ${fmt(inv.invested)}\n   Valor atual: R$ ${fmt(inv.currentValue)} (+${inv.returnPct}%)`
+          ).join('\n\n')}\n\n━━━━━━━━━━━━━━━\n💰 Total: R$ ${fmt(u.totalInvested)}\n📈 Retorno: R$ ${fmt(u.totalReturn)}`,
+          [
+            { label: "📧 Enviar por e-mail", action: "send_email" },
+            { label: "📥 Baixar PDF", action: "download_pdf" },
+            { label: "⬅️ Voltar", action: "statements" }
+          ]
+        ),
+        income_statement: () => sendBotMessage(
+          `💰 *Extrato de Rendimentos*\n\n📅 Últimos 3 meses:\n\n• Nov/2025: R$ 580,00\n  └ Royalties MPB: R$ 520,00\n  └ Dividendos Arte: R$ 60,00\n\n• Dez/2025: R$ 620,00\n  └ Royalties MPB: R$ 540,00\n  └ Dividendos Arte: R$ 80,00\n\n• Jan/2026: R$ 640,00 (prev.)\n  └ Royalties MPB: R$ 560,00\n  └ Dividendos Arte: R$ 80,00\n\n━━━━━━━━━━━━━━━\n📈 Total recebido: R$ 1.840,00\n📅 Próximo pgto: 25/01/2026`,
+          [
+            { label: "📧 Enviar por e-mail", action: "send_email" },
+            { label: "⬅️ Voltar", action: "statements" }
+          ]
+        ),
+        tax_report: () => sendBotMessage(
+          `📝 *Informe de Rendimentos (IR)*\n\nO informe para declaração do Imposto de Renda estará disponível a partir de 28/02/2026.\n\n📩 Você receberá automaticamente por e-mail em: ${u.email}\n\n💡 *Lembrete:*\nPara investimentos em ativos alternativos, a tributação de 15% só incide sobre ganhos acima de R$ 35.000 no mês.`,
+          [
+            { label: "⬅️ Voltar", action: "statements" }
+          ]
+        ),
+        talk_specialist: () => sendBotMessage(
+          `💬 *Falar com Especialista*\n\nComo prefere ser atendido?\n\n⏰ Horário de atendimento:\nSeg-Sex: 9h às 18h`,
+          [
+            { label: "📞 Ligação telefônica", action: "call_request" },
+            { label: "💬 Chat com atendente", action: "human_chat" },
+            { label: "📅 Agendar reunião", action: "schedule_meeting" },
+            { label: "⬅️ Voltar", action: "back_home" }
+          ]
+        ),
+        call_request: () => sendBotMessage(
+          `📞 *Ligação Solicitada*\n\nUm de nossos especialistas entrará em contato em até 30 minutos no número cadastrado.\n\n⏰ Se preferir, ligue diretamente:\n📱 (11) 3042-8111\n\nObrigado por escolher a Hurst Capital! 💚`,
+          [
+            { label: "✅ Ok, vou aguardar", action: "back_home" },
+            { label: "⬅️ Voltar", action: "talk_specialist" }
+          ]
+        ),
+        human_chat: () => sendBotMessage(
+          `💬 *Conectando com Atendente*\n\n⏳ Aguarde, estamos transferindo você para um de nossos especialistas...\n\nPosição na fila: 2\nTempo estimado: ~3 minutos`,
+          [{ label: "🏠 Voltar ao menu", action: "back_home" }]
+        ),
+        schedule_meeting: () => sendBotMessage(
+          `📅 *Agendar Reunião*\n\nEscolha o melhor dia:\n\n📆 Disponibilidade esta semana:\n• Terça (21/01) - 10h, 14h, 16h\n• Quarta (22/01) - 9h, 11h, 15h\n• Quinta (23/01) - 10h, 14h`,
+          [
+            { label: "📅 Terça 10h", action: "confirm_meeting" },
+            { label: "📅 Quarta 15h", action: "confirm_meeting" },
+            { label: "📅 Quinta 14h", action: "confirm_meeting" },
+            { label: "⬅️ Voltar", action: "talk_specialist" }
+          ]
+        ),
+        confirm_meeting: () => sendBotMessage(
+          `✅ *Reunião Agendada!*\n\n📅 Data: Terça, 21/01/2026\n⏰ Horário: 10h00\n📍 Formato: Videochamada\n\n📧 Enviamos a confirmação para:\n${u.email}\n\nAté lá! 💚`,
+          [{ label: "🏠 Voltar ao menu", action: "back_home" }]
+        ),
+        send_email: () => sendBotMessage(
+          `📧 *E-mail Enviado!*\n\nEnviamos o documento para:\n${u.email}`,
+          [{ label: "✅ Ok", action: "back_logged" }]
+        ),
+        download_pdf: () => sendBotMessage(
+          `📥 *Download Iniciado*\n\nSeu extrato está sendo preparado...\n\n🔗 Link para download:\nhurst.capital/docs/extrato-jan2026.pdf`,
+          [{ label: "✅ Ok", action: "back_logged" }]
+        ),
+        help_register: () => sendBotMessage(
+          `❓ *Ajuda com Cadastro*\n\nDúvidas frequentes:\n\n*1. Quanto tempo leva?*\n→ Cerca de 5 minutos\n\n*2. Precisa de comprovante de renda?*\n→ Não é obrigatório para cadastro\n\n*3. Qual valor mínimo?*\n→ A partir de R$ 5.000\n\n*4. É seguro?*\n→ Sim! Somos regulados pela CVM`,
+          [
+            { label: "✅ Vou criar minha conta", action: "create_account" },
+            { label: "💬 Falar com atendente", action: "talk_specialist" },
+            { label: "🏠 Voltar ao início", action: "back_home" }
+          ]
+        ),
+        back_home: () => {
+          state.isLoggedIn = false;
+          return sendBotMessage(
+            `🏠 *Menu Principal*\n\nComo posso te ajudar?`,
+            [
+              { label: "🆕 Sou novo por aqui", action: "start_onboarding" },
+              { label: "🔐 Acessar minha conta", action: "login" },
+              { label: "❓ Saber mais sobre a Hurst", action: "about" }
+            ]
+          );
+        },
+        back_logged: () => sendBotMessage(
+          `🏠 *Menu Principal*\n\nComo posso te ajudar, ${u.name}?`,
+          [
+            { label: "📁 Ver minha carteira", action: "view_portfolio" },
+            { label: "🛒 Ver oportunidades", action: "view_products" },
+            { label: "💰 Nova aplicação", action: "new_investment" },
+            { label: "📄 Extrato e documentos", action: "statements" },
+            { label: "💬 Falar com atendimento", action: "talk_specialist" }
+          ]
+        ),
+        simulate: async () => {
+          if (!state.selectedProduct) return;
+          const p = state.selectedProduct;
+          const invested = p.minInvestment;
+          const returnRate = parseFloat(p.expectedReturn.split('-')[1]) / 100;
+          const expectedReturn = invested * (1 + returnRate);
+          await sendBotMessage(
+            `📊 *Simulação de Investimento*\n\n💰 Produto: ${p.name}\n💵 Valor: R$ ${fmt(invested)}\n\n📈 *Projeção (${p.expectedReturn} a.a.):*\n\n• Melhor cenário: R$ ${fmt(invested * 1.3)}\n• Cenário esperado: R$ ${fmt(expectedReturn)}\n• Cenário conservador: R$ ${fmt(invested * 1.15)}\n\n⏱️ Prazo estimado: ${p.duration}`,
+            [
+              { label: `💰 Investir R$ ${fmt(invested)}`, action: "invest_confirm" },
+              { label: "⬅️ Voltar", action: "view_products" }
+            ]
+          );
+        },
+        invest_confirm: async () => {
+          if (!state.isLoggedIn) {
+            await sendBotMessage(
+              `Para investir, você precisa ter uma conta na Hurst Capital.\n\nVamos criar sua conta agora?`,
+              [
+                { label: "✅ Criar minha conta", action: "create_account" },
+                { label: "🔐 Já tenho conta (fazer login)", action: "login" },
+                { label: "⬅️ Voltar", action: "view_products" }
+              ]
+            );
+          } else {
+            const p = state.selectedProduct;
+            await sendBotMessage(
+              `💰 *Confirmar Investimento*\n\n📋 ${p?.name || 'Produto selecionado'}\n💵 Valor mínimo: R$ ${p ? fmt(p.minInvestment) : '10.000'}\n\n⚠️ Para finalizar a aplicação, você será direcionado ao app da Hurst onde poderá:\n\n• Definir o valor exato\n• Escolher forma de pagamento (Pix/TED)\n• Assinar os documentos digitalmente\n\n🔗 Acesse o app para continuar:\nhttps://app.hurst.capital/investir`,
+              [
+                { label: "📱 Abrir no app", action: "back_logged" },
+                { label: "❓ Tenho dúvidas", action: "talk_specialist" },
+                { label: "⬅️ Voltar", action: "view_products" }
+              ]
+            );
+          }
+        }
+      };
+
+      if (actions[action]) {
+        await actions[action]();
+      } else {
+        await sendBotMessage(`Desculpe, não entendi. Pode escolher uma das opções abaixo?`, [{ label: "🏠 Voltar ao início", action: "back_home" }]);
+      }
+    }
+
+    async function handleProductSelect(product) {
+      state.selectedProduct = product;
+      sendUserMessage(product.name);
+      const learnAction = product.type === 'Ativos Judiciais' ? 'learn_precatorios' : product.type === 'Royalties Musicais' ? 'learn_royalties' : 'learn_art';
+      await sendBotMessage(
+        `📋 *${product.name}*\n\n${product.description}\n\n📊 *Detalhes:*\n• Tipo: ${product.type}\n• Retorno esperado: ${product.expectedReturn} a.a.\n• Prazo: ${product.duration}\n• Risco: ${product.risk}\n• Investimento mínimo: R$ ${fmt(product.minInvestment)}\n• Disponível: R$ ${fmt(product.available)}${product.type === 'Royalties Musicais' ? '\n\n💰 Este ativo gera renda passiva mensal!' : ''}`,
+        [
+          { label: `💰 Investir em ${product.name.split(' ')[0]}`, action: "invest_confirm" },
+          { label: "📊 Simular investimento", action: "simulate" },
+          { label: "📚 Entender melhor este ativo", action: learnAction },
+          { label: "⬅️ Ver outros produtos", action: "view_products" }
+        ]
+      );
+    }
+
+    // Initialize
+    window.handleOption = handleOption;
+    sendBotMessage(
+      `Olá! 👋 Bem-vindo à Hurst Capital\n\nSomos a maior plataforma de ativos alternativos da América Latina.\n\nInvista em precatórios, royalties musicais e obras de arte com retornos de 14% a 40% ao ano.`,
+      [
+        { label: "🆕 Sou novo por aqui", action: "start_onboarding" },
+        { label: "🔐 Já sou cliente (acessar minha conta)", action: "login" },
+        { label: "❓ Quero saber mais sobre a Hurst", action: "about" }
+      ],
+      1000
+    );
+  </script>
+</body>
+</html>
